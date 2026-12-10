@@ -1,20 +1,27 @@
 {
 	"schemaVersion": 1,
 	"id": "${mod_id}",
+	"provides": [
+		"unstableterrain",
+		"greatsea"
+	],
 	"version": "${version}",
 	"name": "${mod_name}",
-	"description": "Server-side Fabric mod for Minecraft 26.3.",
+	"description": "Server-side Fabric 26.3 port of Unstable Terrain: Mist, Great Sea, Amplified, Underworld, Spokelands, and seventeen Farlands stages with Orbital silos, separate coordinates, and ender chests.",
 	"authors": [
-		"Zestiex"
+		"Zestiex",
+		"BxltRust (Wlfiess)",
+		"Great Sea contributors"
 	],
 	"contact": {
-		"sources": "https://github.com/Zestiex/fabric-26.3-server-mod-template"
+		"sources": "https://github.com/Zestiex/OrbitalFarlandsReborn",
+		"homepage": "https://github.com/Wlfiess/unstable-terrain"
 	},
 	"license": "MIT",
 	"environment": "server",
 	"entrypoints": {
 		"server": [
-			"com.zestiex.templatemod.TemplateMod"
+			"dev.greatsea.GreatSea"
 		]
 	},
 	"mixins": [
