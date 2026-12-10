@@ -1,0 +1,29 @@
+{
+	"schemaVersion": 1,
+	"id": "${mod_id}",
+	"version": "${version}",
+	"name": "${mod_name}",
+	"description": "Server-side Fabric mod for Minecraft 26.3.",
+	"authors": [
+		"Zestiex"
+	],
+	"contact": {
+		"sources": "https://github.com/Zestiex/fabric-26.3-server-mod-template"
+	},
+	"license": "MIT",
+	"environment": "server",
+	"entrypoints": {
+		"server": [
+			"com.zestiex.templatemod.TemplateMod"
+		]
+	},
+	"mixins": [
+		"${mod_id}.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=${loader_version}",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

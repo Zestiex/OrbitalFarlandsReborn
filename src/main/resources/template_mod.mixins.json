@@ -1,0 +1,12 @@
+{
+	"required": true,
+	"package": "com.zestiex.templatemod.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"server": [],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}
