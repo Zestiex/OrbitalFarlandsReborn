@@ -66,3 +66,24 @@ Requires **Java 25**:
 ```
 
 Built artifacts are placed in `build/libs/`.
+
+## Releasing
+
+Automated builds and GitHub Releases are handled by [`.github/workflows/release.yml`](.github/workflows/release.yml):
+
+### Option 1: Push a Version Tag
+1. Ensure `version` in `gradle.properties` matches the release artifact version.
+2. Create and push a `v*` tag (must match `v[0-9]*`, for example `v1.0.0`):
+   ```bash
+   git tag v1.0.0
+   git push origin v1.0.0
+   ```
+
+### Option 2: Manual Dispatch from GitHub Actions
+1. Open **Actions → Release → Run workflow** in GitHub.
+2. Optional inputs:
+   - **`tag`**: Override the release tag (defaults to `v<version>` read from `gradle.properties`, e.g., `v1.0.0`). Must begin with `v[0-9]`.
+   - **`prerelease`**: Mark the GitHub Release as a prerelease (`false` by default).
+
+The workflow runs `./gradlew clean test build`, verifies `build/libs/<mod_id>-<version>.jar` and `-sources.jar`, and publishes the GitHub Release with attached JARs, compatibility/installation notes, and auto-generated changelog notes.
+

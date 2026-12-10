@@ -1,0 +1,185 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag override (defaults to v<version> from gradle.properties)'
+        required: false
+        type: string
+      prerelease:
+        description: 'Mark the release as a prerelease'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and validate release metadata
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+
+          prop() {
+            awk -F= -v key="$1" '
+              /^[[:space:]]*(#|$)/ { next }
+              {
+                k = $1
+                sub(/^[[:space:]]+/, "", k)
+                sub(/[[:space:]]+$/, "", k)
+                if (k == key) {
+                  val = substr($0, index($0, "=") + 1)
+                  sub(/\r$/, "", val)
+                  sub(/^[[:space:]]+/, "", val)
+                  sub(/[[:space:]]+$/, "", val)
+                  print val
+                  exit
+                }
+              }
+            ' gradle.properties
+          }
+
+          MOD_ID="$(prop mod_id)"
+          MOD_NAME="$(prop mod_name)"
+          MOD_VERSION="$(prop version)"
+          MC_VERSION="$(prop minecraft_version)"
+          LOADER_VERSION="$(prop loader_version)"
+          FABRIC_API_VERSION="$(prop fabric_api_version)"
+
+          for var_name in MOD_ID MOD_NAME MOD_VERSION MC_VERSION LOADER_VERSION FABRIC_API_VERSION; do
+            if [[ -z "${!var_name}" ]]; then
+              echo "::error::Missing required property for ${var_name} in gradle.properties"
+              exit 1
+            fi
+          done
+
+          TRIMMED_INPUT_TAG="$(printf '%s' "${INPUT_TAG}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+          if [[ "${EVENT_NAME}" == "push" ]]; then
+            RELEASE_TAG="${REF_NAME}"
+            IS_PRERELEASE="false"
+          else
+            RELEASE_TAG="${TRIMMED_INPUT_TAG:-v${MOD_VERSION}}"
+            if [[ "${INPUT_PRERELEASE}" == "true" ]]; then
+              IS_PRERELEASE="true"
+            else
+              IS_PRERELEASE="false"
+            fi
+          fi
+
+          if [[ ! "${RELEASE_TAG}" =~ ^v[0-9][^[:space:]]*$ ]]; then
+            echo "::error::Release tag '${RELEASE_TAG}' must start with 'v' followed by a digit and contain no whitespace (for example, v1.0.0)."
+            exit 1
+          fi
+
+          {
+            printf 'tag=%s\n' "${RELEASE_TAG}"
+            printf 'mod_id=%s\n' "${MOD_ID}"
+            printf 'mod_name=%s\n' "${MOD_NAME}"
+            printf 'version=%s\n' "${MOD_VERSION}"
+            printf 'minecraft_version=%s\n' "${MC_VERSION}"
+            printf 'loader_version=%s\n' "${LOADER_VERSION}"
+            printf 'fabric_api_version=%s\n' "${FABRIC_API_VERSION}"
+            printf 'prerelease=%s\n' "${IS_PRERELEASE}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build and test
+        run: ./gradlew clean test build
+
+      - name: Verify release artifacts
+        env:
+          MOD_ID: ${{ steps.meta.outputs.mod_id }}
+          MOD_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          MOD_JAR="build/libs/${MOD_ID}-${MOD_VERSION}.jar"
+          SOURCES_JAR="build/libs/${MOD_ID}-${MOD_VERSION}-sources.jar"
+
+          for artifact in "${MOD_JAR}" "${SOURCES_JAR}"; do
+            if [[ ! -s "${artifact}" ]]; then
+              echo "::error::Expected release artifact is missing or empty: ${artifact}"
+              ls -la build/libs || true
+              exit 1
+            fi
+          done
+
+          ls -lh "${MOD_JAR}" "${SOURCES_JAR}"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          MOD_ID: ${{ steps.meta.outputs.mod_id }}
+          MOD_NAME: ${{ steps.meta.outputs.mod_name }}
+          MOD_VERSION: ${{ steps.meta.outputs.version }}
+          MC_VERSION: ${{ steps.meta.outputs.minecraft_version }}
+          LOADER_VERSION: ${{ steps.meta.outputs.loader_version }}
+          FABRIC_API_VERSION: ${{ steps.meta.outputs.fabric_api_version }}
+          IS_PRERELEASE: ${{ steps.meta.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+
+          MOD_JAR="build/libs/${MOD_ID}-${MOD_VERSION}.jar"
+          SOURCES_JAR="build/libs/${MOD_ID}-${MOD_VERSION}-sources.jar"
+
+          NOTES="$(printf '%s\n' \
+            "## Compatibility & Installation" \
+            "" \
+            "- **Platform**: Minecraft **${MC_VERSION}** dedicated server (**100% server-side**, vanilla client compatible)" \
+            "- **Requirements**: Java **25+**, Fabric Loader **${LOADER_VERSION}+**, Fabric API **${FABRIC_API_VERSION}**" \
+            "- **Setup**:" \
+            "  1. Place \`$(basename "${MOD_JAR}")\` in the server's \`mods/\` directory alongside Fabric API." \
+            "  2. Set \`level-type=greatsea\\:unstable\` in \`server.properties\` before generating a fresh world.")"
+
+          ARGS=(
+            "${RELEASE_TAG}"
+            "${MOD_JAR}"
+            "${SOURCES_JAR}"
+            --title "${MOD_NAME} ${RELEASE_TAG}"
+            --notes "${NOTES}"
+            --generate-notes
+          )
+
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            ARGS+=(--target "${GITHUB_SHA}")
+          else
+            ARGS+=(--verify-tag)
+          fi
+
+          if [[ "${IS_PRERELEASE}" == "true" ]]; then
+            ARGS+=(--prerelease)
+          fi
+
+          gh release create "${ARGS[@]}"
