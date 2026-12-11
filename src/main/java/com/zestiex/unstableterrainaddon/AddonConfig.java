@@ -13,11 +13,14 @@ public final class AddonConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     public boolean enabled = true;
+    public boolean bottomFloorEnabled = true;
     public boolean stalagmitesEnabled = true;
     public boolean plainsVillageHousesEnabled = true;
-    public double stalagmiteColumnChance = 0.055;
-    public double largeStalagmiteClusterChance = 0.012;
-    public double houseChunkChance = 0.18;
+    public int bottomFloorBaseY = -48;
+    public int bottomFloorVariation = 6;
+    public double stalagmiteColumnChance = 0.075;
+    public double largeStalagmiteClusterChance = 0.018;
+    public double houseChunkChance = 0.45;
     public int maxBottomFloorY = 48;
     public int minHeadroomForHouse = 12;
 
@@ -25,6 +28,12 @@ public final class AddonConfig {
         stalagmiteColumnChance = clamp01(stalagmiteColumnChance);
         largeStalagmiteClusterChance = clamp01(largeStalagmiteClusterChance);
         houseChunkChance = clamp01(houseChunkChance);
+        if (bottomFloorBaseY < -58 || bottomFloorBaseY > 20) {
+            bottomFloorBaseY = -48;
+        }
+        if (bottomFloorVariation < 0 || bottomFloorVariation > 14) {
+            bottomFloorVariation = 6;
+        }
         if (maxBottomFloorY < -56 || maxBottomFloorY > 64) {
             maxBottomFloorY = 48;
         }

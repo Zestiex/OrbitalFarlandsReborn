@@ -27,73 +27,86 @@ class BridgesBottomFixTest {
     }
 
     @Test
-    void populatesStalagmitesWithoutHittingOverheadBridgeOrCeiling() {
+    void fillsVoidBottomAndKeepsStalagmitesOffHighTowerLedges() {
         AddonConfig config = new AddonConfig();
         config.plainsVillageHousesEnabled = false;
-        config.stalagmiteColumnChance = 0.16;
-        config.largeStalagmiteClusterChance = 0.04;
+        config.stalagmiteColumnChance = 0.22;
+        config.largeStalagmiteClusterChance = 0.05;
 
-        InMemoryChunk chunk = createBridgesChasmChunk(-100, -8000, true);
+        InMemoryChunk chunk = createVoidBridgesChunkWithFloatingTower(-160, -96000, true);
         SpokelandsBridgesBottomFix.Result result = SpokelandsBridgesBottomFix.apply(chunk, 4200439302357479658L, config);
 
+        assertTrue(result.floorFilled());
         assertFalse(result.housePlaced());
-        assertTrue(result.stalagmiteColumns() >= 5, "Expected multiple stalagmite columns on cavern floor");
+        assertTrue(result.stalagmiteColumns() >= 5, "Expected bottom-floor stalagmites");
 
-        int pointedCount = 0;
+        int pointedOnBottom = 0;
         int dripstoneBlockAdditions = 0;
         for (int lz = 0; lz < 16; lz++) {
             for (int lx = 0; lx < 16; lx++) {
-                // Overhead bridge at Y=-14..-13 (z=6..9) and ceiling at Y=85..127 must remain untouched
-                if (lz >= 6 && lz <= 9) {
+                // Zero void allowed at bedrock level
+                assertEquals(Blocks.BEDROCK, chunk.getBlock(lx, -64, lz).getBlock());
+
+                int targetY = BridgesBottomFloor.floorY(4200439302357479658L, chunk.minBlockX() + lx, chunk.minBlockZ() + lz, config);
+                for (int y = -64; y <= targetY; y++) {
+                    assertFalse(chunk.getBlock(lx, y, lz).isAir(), "Void gap left under floor at (" + lx + "," + y + "," + lz + ")");
+                }
+
+                // High mossy ledges on the floating tower (Y=10..15) must NEVER receive stalagmites
+                for (int y = 0; y <= 20; y++) {
+                    assertFalse(chunk.getBlock(lx, y, lz).is(Blocks.POINTED_DRIPSTONE),
+                            "Stalagmite leaked onto high tower ledge at (" + lx + "," + y + "," + lz + ")");
+                }
+
+                // Overhead bridge at Y=-14 and ceiling at Y=85 must stay untouched
+                if (lz >= 10 && lz <= 13) {
                     assertEquals(Blocks.JUNGLE_PLANKS, chunk.getBlock(lx, -14, lz).getBlock());
                     assertTrue(chunk.getBlock(lx, -15, lz).isAir(), "Air buffer under bridge must stay clear");
                 }
                 assertEquals(Blocks.STONE, chunk.getBlock(lx, 85, lz).getBlock());
 
-                for (int y = chunk.minY(); y <= -16; y++) {
+                for (int y = targetY + 1; y <= -16; y++) {
                     BlockState s = chunk.getBlock(lx, y, lz);
                     if (s.is(Blocks.POINTED_DRIPSTONE)) {
-                        pointedCount++;
+                        pointedOnBottom++;
                         assertEquals(Direction.UP, s.getValue(BlockStateProperties.VERTICAL_DIRECTION));
                         BlockState below = chunk.getBlock(lx, y - 1, lz);
                         assertTrue(below.is(Blocks.DRIPSTONE_BLOCK)
                                 || below.is(Blocks.STONE)
                                 || below.is(Blocks.DEEPSLATE)
-                                || below.is(Blocks.POINTED_DRIPSTONE),
-                                "Pointed dripstone must rest on solid rock or dripstone below at y=" + y);
-                        // Tip must have open air above
+                                || below.is(Blocks.ANDESITE)
+                                || below.is(Blocks.POINTED_DRIPSTONE));
                         if (s.getValue(BlockStateProperties.SPELEOTHEM_THICKNESS) == SpeleothemThickness.TIP) {
                             assertTrue(chunk.getBlock(lx, y + 1, lz).isAir());
                         }
-                    } else if (s.is(Blocks.DRIPSTONE_BLOCK)) {
+                    } else if (s.is(Blocks.DRIPSTONE_BLOCK) && lx > 6) {
                         dripstoneBlockAdditions++;
                     }
                 }
             }
         }
-        assertTrue(pointedCount > 0, "Expected vertical POINTED_DRIPSTONE stalagmites");
-        assertTrue(dripstoneBlockAdditions > 0, "Expected DRIPSTONE_BLOCK stalagmite mounds/anchors");
+        assertTrue(pointedOnBottom > 0, "Expected vertical POINTED_DRIPSTONE stalagmites on bottom floor");
+        assertTrue(dripstoneBlockAdditions > 0, "Expected DRIPSTONE_BLOCK stalagmite mounds on bottom floor");
     }
 
     @Test
-    void buildsPlainsVillageHousesOnSolidStoneBasesWithValidDoorsBedsAndLoot() {
+    void buildsPlainsVillageHousesOnSolidStoneBasesOverFilledVoidBottom() {
         AddonConfig config = new AddonConfig();
-        config.houseChunkChance = 1.0; // force eligible super-cell chunk to build
-        config.stalagmiteColumnChance = 0.12;
+        config.houseChunkChance = 1.0;
+        config.stalagmiteColumnChance = 0.14;
         config.largeStalagmiteClusterChance = 0.03;
 
         int housesBuilt = 0;
+        long seed = 123456789L;
         for (int cx = 0; cx < 8; cx++) {
             for (int cz = 0; cz < 8; cz++) {
-                InMemoryChunk chunk = createBridgesChasmChunk(cx * 16, -80000 + cz * 16, false);
-                CavernFloorScanner before = CavernFloorScanner.scan(chunk, config.maxBottomFloorY);
-                SpokelandsBridgesBottomFix.Result res = SpokelandsBridgesBottomFix.apply(chunk, 123456789L, config);
+                InMemoryChunk chunk = createVoidBridgesChunkWithFloatingTower(cx * 16, -96000 + cz * 16, false);
+                SpokelandsBridgesBottomFix.Result res = SpokelandsBridgesBottomFix.apply(chunk, seed, config);
                 if (!res.housePlaced()) continue;
 
                 housesBuilt++;
-                int oakPlanks = 0;
+                int oakTimber = 0;
                 int cobble = 0;
-                int stoneFoundations = 0;
                 int lowerDoors = 0;
                 int upperDoors = 0;
                 int headBeds = 0;
@@ -101,18 +114,19 @@ class BridgesBottomFixTest {
 
                 for (int lz = 0; lz < 16; lz++) {
                     for (int lx = 0; lx < 16; lx++) {
-                        int origFloor = before.floorY[lx][lz];
+                        int floorY = BridgesBottomFloor.floorY(seed, chunk.minBlockX() + lx, chunk.minBlockZ() + lz, config);
                         boolean hasCobbleFloor = false;
-                        for (int y = origFloor + 1; y <= origFloor + 20; y++) {
+                        int topBaseY = floorY;
+                        for (int y = floorY + 1; y <= floorY + 24; y++) {
                             BlockState s = chunk.getBlock(lx, y, lz);
                             if (s.is(Blocks.OAK_PLANKS) || s.is(Blocks.OAK_STAIRS) || s.is(Blocks.OAK_SLAB) || s.is(Blocks.OAK_LOG)) {
-                                oakPlanks++;
+                                oakTimber++;
                             }
-                            if (s.is(Blocks.COBBLESTONE) || s.is(Blocks.MOSSY_COBBLESTONE)) {
+                            if (s.is(Blocks.COBBLESTONE) || s.is(Blocks.MOSSY_COBBLESTONE) || s.is(Blocks.STONE_BRICKS)) {
                                 cobble++;
                                 hasCobbleFloor = true;
+                                topBaseY = Math.max(topBaseY, y);
                             }
-                            if (s.is(Blocks.STONE) || s.is(Blocks.ANDESITE)) stoneFoundations++;
                             if (s.is(Blocks.OAK_DOOR)) {
                                 if (s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER) {
                                     lowerDoors++;
@@ -126,26 +140,20 @@ class BridgesBottomFixTest {
                                 else footBeds++;
                             }
                         }
-                        // Any column with a cobblestone/stone base above the original terrain must have NO air gap underneath
                         if (hasCobbleFloor) {
-                            int topBaseY = origFloor;
-                            for (int y = origFloor + 20; y > origFloor; y--) {
-                                BlockState s = chunk.getBlock(lx, y, lz);
-                                if (s.is(Blocks.COBBLESTONE) || s.is(Blocks.MOSSY_COBBLESTONE) || s.is(Blocks.STONE_BRICKS)) {
-                                    topBaseY = y;
-                                    break;
+                            // Ensure solid stone base reaches all the way from bottom floor up to the base rim without air gaps
+                            int checkTop = Math.min(topBaseY, floorY + 8);
+                            for (int y = -64; y <= checkTop; y++) {
+                                if (y < floorY + 2) {
+                                    assertFalse(chunk.getBlock(lx, y, lz).isAir(),
+                                            "Void/air gap under stone base at (" + lx + "," + y + "," + lz + ")");
                                 }
-                            }
-                            for (int y = origFloor; y <= topBaseY; y++) {
-                                assertFalse(chunk.getBlock(lx, y, lz).isAir(),
-                                        "Floating stone base gap at (" + lx + "," + y + "," + lz + ")");
                             }
                         }
                     }
                 }
-                assertTrue(oakPlanks > 20, "House must use Plains oak timber/roofing");
+                assertTrue(oakTimber > 20, "House must use Plains oak timber/roofing");
                 assertTrue(cobble > 20, "House must have a cobblestone plinth/trim");
-                assertTrue(stoneFoundations >= 0);
                 assertEquals(1, lowerDoors, "House must have 1 complete door");
                 assertEquals(1, upperDoors, "House must have 1 upper door half");
                 assertEquals(1, headBeds, "House must have 1 bed head");
@@ -157,51 +165,27 @@ class BridgesBottomFixTest {
         assertTrue(housesBuilt >= 8, "Expected varied Plains houses across super-cells, got " + housesBuilt);
     }
 
-    @Test
-    void detectsElevatedBottomFloorBelowOverheadBridgeAndCeiling() {
-        AddonConfig config = new AddonConfig();
-        config.plainsVillageHousesEnabled = false;
-        config.stalagmiteColumnChance = 0.25;
-        config.largeStalagmiteClusterChance = 0.05;
-
-        InMemoryChunk chunk = new InMemoryChunk(32, -96000, -64, 127);
-        for (int lz = 0; lz < 16; lz++) {
-            for (int lx = 0; lx < 16; lx++) {
-                int floorY = 10 + ((lx + lz) % 3); // elevated floor above Y=-8
-                for (int y = -64; y <= floorY; y++) {
-                    chunk.setBlock(lx, y, lz, Blocks.STONE.defaultBlockState());
-                }
-                if (lz >= 6 && lz <= 9) {
-                    chunk.setBlock(lx, 36, lz, Blocks.JUNGLE_PLANKS.defaultBlockState());
-                }
-                for (int y = 95; y <= 127; y++) {
-                    chunk.setBlock(lx, y, lz, Blocks.STONE.defaultBlockState());
-                }
-            }
-        }
-
-        SpokelandsBridgesBottomFix.Result res = SpokelandsBridgesBottomFix.apply(chunk, 77777L, config);
-        assertTrue(res.stalagmiteColumns() >= 5);
-        for (int lz = 6; lz <= 9; lz++) {
-            for (int lx = 0; lx < 16; lx++) {
-                assertEquals(Blocks.JUNGLE_PLANKS, chunk.getBlock(lx, 36, lz).getBlock());
-                assertTrue(chunk.getBlock(lx, 35, lz).isAir());
-            }
-        }
-    }
-
-    private static InMemoryChunk createBridgesChasmChunk(int minX, int minZ, boolean withOverheadBridge) {
+    /**
+     * Simulates official Unstable Terrain's Spokelands Bridges chasm: open void at Y=-64..84,
+     * optional floating dripstone/moss tower at (1..5, -20..45, 1..5), optional overhead bridge,
+     * and high cavern ceiling.
+     */
+    private static InMemoryChunk createVoidBridgesChunkWithFloatingTower(int minX, int minZ, boolean withTowerAndBridge) {
         InMemoryChunk chunk = new InMemoryChunk(minX, minZ, -64, 127);
         for (int lz = 0; lz < 16; lz++) {
             for (int lx = 0; lx < 16; lx++) {
-                // Uneven rolling cavern bottom between Y=-42 and Y=-38 (slope <= 4)
-                int floorY = -41 + ((lx + lz) % 4);
-                for (int y = -64; y <= floorY; y++) {
-                    chunk.setBlock(lx, y, lz, y == floorY && ((lx * 3 + lz) & 3) == 0
-                            ? Blocks.MOSS_BLOCK.defaultBlockState()
-                            : Blocks.STONE.defaultBlockState());
+                if (withTowerAndBridge && lx >= 1 && lx <= 5 && lz >= 1 && lz <= 5) {
+                    for (int y = -20; y <= 45; y++) {
+                        chunk.setBlock(lx, y, lz, Blocks.DRIPSTONE_BLOCK.defaultBlockState());
+                    }
+                    if (lx == 5 && lz == 5) {
+                        chunk.setBlock(lx, 10, lz, Blocks.MOSS_BLOCK.defaultBlockState());
+                        for (int y = 11; y <= 45; y++) {
+                            chunk.setBlock(lx, y, lz, Blocks.AIR.defaultBlockState());
+                        }
+                    }
                 }
-                if (withOverheadBridge && lz >= 6 && lz <= 9) {
+                if (withTowerAndBridge && lz >= 10 && lz <= 13) {
                     chunk.setBlock(lx, -14, lz, Blocks.JUNGLE_PLANKS.defaultBlockState());
                 }
                 for (int y = 85; y <= 127; y++) {

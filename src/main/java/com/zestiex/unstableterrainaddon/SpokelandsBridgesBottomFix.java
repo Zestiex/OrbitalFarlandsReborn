@@ -3,9 +3,9 @@ package com.zestiex.unstableterrainaddon;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.LevelChunk;
 
-/** Applies the Spokelands Bridges bottom cavern stalagmites and stone-based Plains village houses. */
+/** Applies the Spokelands Bridges bottom cavern floor, stalagmites, and stone-based Plains village houses. */
 public final class SpokelandsBridgesBottomFix {
-    public record Result(boolean housePlaced, int stalagmiteColumns) {}
+    public record Result(boolean floorFilled, boolean housePlaced, int stalagmiteColumns) {}
 
     private SpokelandsBridgesBottomFix() {}
 
@@ -16,12 +16,15 @@ public final class SpokelandsBridgesBottomFix {
     }
 
     public static Result apply(ChunkView chunk, long worldSeed, AddonConfig config) {
-        if (!config.enabled) return new Result(false, 0);
-        CavernFloorScanner scan = CavernFloorScanner.scan(chunk, config.maxBottomFloorY);
+        if (!config.enabled) return new Result(false, false, 0);
+        int[][] targetFloorY = config.bottomFloorEnabled
+                ? BridgesBottomFloor.fillVoidBottom(chunk, worldSeed, config)
+                : BridgesBottomFloor.targetHeights(worldSeed, chunk.minBlockX(), chunk.minBlockZ(), config);
+        CavernFloorScanner scan = CavernFloorScanner.scanAtFloor(chunk, targetFloorY);
         boolean[][] occupied = PlainsVillageHouseBuilder.tryPlace(chunk, worldSeed, scan, config);
         boolean housePlaced = anyTrue(occupied);
         int stalagmites = BridgesStalagmites.populate(chunk, worldSeed, scan, occupied, config);
-        return new Result(housePlaced, stalagmites);
+        return new Result(config.bottomFloorEnabled, housePlaced, stalagmites);
     }
 
     private static boolean anyTrue(boolean[][] mask) {
