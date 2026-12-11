@@ -1,36 +1,30 @@
 {
 	"schemaVersion": 1,
 	"id": "${mod_id}",
-	"provides": [
-		"unstableterrain",
-		"greatsea"
-	],
 	"version": "${version}",
 	"name": "${mod_name}",
-	"description": "Singleplayer and server-side Fabric 26.3 port of Unstable Terrain: Mist, Great Sea, Amplified, Underworld, Spokelands, and seventeen Farlands stages with Orbital silos, separate coordinates, and ender chests. Vanilla clients can connect to servers with no client mods required.",
+	"description": "Lightweight Fabric 26.3 addon for Unstable Terrain adding Spokelands Bridges bottom cavern stalagmites and Plains village houses on solid stone bases (singleplayer and server-side).",
 	"authors": [
-		"Zestiex",
-		"BxltRust (Wlfiess)",
-		"Great Sea contributors"
+		"Zestiex"
 	],
 	"contact": {
-		"sources": "https://github.com/Zestiex/OrbitalFarlandsReborn",
-		"homepage": "https://github.com/Wlfiess/unstable-terrain"
+		"sources": "https://github.com/Zestiex/OrbitalFarlandsReborn"
 	},
 	"license": "MIT",
 	"environment": "*",
 	"entrypoints": {
 		"main": [
-			"dev.greatsea.GreatSea"
+			"com.zestiex.unstableterrainaddon.UnstableTerrainAddon"
 		]
 	},
-	"mixins": [
-		"${mod_id}.mixins.json"
-	],
 	"depends": {
 		"fabricloader": ">=${loader_version}",
 		"minecraft": "~26.3",
 		"java": ">=25",
 		"fabric-api": "*"
+	},
+	"suggests": {
+		"unstableterrain": "*",
+		"greatsea": "*"
 	}
 }

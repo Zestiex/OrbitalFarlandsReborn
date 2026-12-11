@@ -14,4 +14,4 @@ plugins {
 }
 
 // Should match your mod_id in gradle.properties
-rootProject.name = 'orbitalfarlandsreborn'
+rootProject.name = 'unstableterrainaddon'
