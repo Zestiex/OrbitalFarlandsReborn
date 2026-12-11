@@ -7,9 +7,8 @@ A lightweight **Fabric 26.3** addon (`unstableterrainaddon`) that runs alongside
 ### Spokelands Bridges Bottom Generation Fix
 Runs automatically as new chunks are generated inside the **Spokelands Bridges** region (`greatsea:unstable` Overworld, negative `-X`/`-Z` face, `minecraft:dripstone_caves`):
 
-- **Solid Cavern Bottom Floor** — Replaces the open void beneath the suspended dripstone towers with a continuous, bedrock-backed undulating stone/deepslate/dripstone floor (`Y = -54..-42` by default) without overwriting the towers themselves.
-- **Bottom Cavern Stalagmites** — Populates the bottom cavern floor (never high mossy tower ledges) with tall `DRIPSTONE_BLOCK` stalagmite cones, multi-segment `POINTED_DRIPSTONE` spires (`UP`), and scattered floor dripstone spikes while preserving clearance under overhead bridges and ceilings.
-- **Plains Village Houses on Solid Stone Bases** — Places varied Plains-style village houses (small cottage, medium house, library, mason house, and smithy workshop with village loot chests, beds, doors, and workstations) seated on full-depth **stone & cobblestone foundations** with descending entry stairs down to the cavern floor.
+- **Bottom Cavern Stalagmites** — Populates the deep chasm floor with tapered `DRIPSTONE_BLOCK` stalagmite cones, multi-segment `POINTED_DRIPSTONE` spires (`UP`), and scattered floor dripstone spikes while preserving full clearance under overhead bridges and ceilings.
+- **Plains Village Houses on Solid Stone Bases** — Places varied Plains-style village houses (small cottage, medium house, library, mason house, and smithy workshop with village loot chests, beds, doors, and workstations) seated on full-depth **stone & cobblestone foundations** that extend solidly down to the uneven cavern floor with no floating corners.
 
 ## Installation
 
@@ -24,7 +23,6 @@ Configuration is stored at `config/unstableterrainaddon.json` and created automa
 Operator commands (`/unstableterrainaddon`, permission level 2):
 - `/unstableterrainaddon status` — Show current config, Bridges bounds, and whether the player is in Spokelands Bridges.
 - `/unstableterrainaddon fixchunk` — Re-run the Bridges bottom fix on the player's current chunk (only applies in Spokelands Bridges).
-- `/unstableterrainaddon fixarea [radius]` — Retrofit a square of already-generated Spokelands Bridges chunks (`radius` 1–4, default 2) around the player.
 - `/unstableterrainaddon reload` — Reload `config/unstableterrainaddon.json` and region bounds from disk.
 
 ## Building & Testing

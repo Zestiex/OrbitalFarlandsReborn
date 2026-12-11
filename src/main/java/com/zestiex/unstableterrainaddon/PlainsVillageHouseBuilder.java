@@ -103,7 +103,7 @@ public final class PlainsVillageHouseBuilder {
 
         // Reject steep cliffs or insufficient cavern headroom
         if (maxFloor - minFloor > 6) return occupied;
-        int baseY = maxFloor + 2;
+        int baseY = maxFloor + 1;
         int requiredTop = baseY + type.height + 2;
         if (minHeadroom < requiredTop || baseY + type.height > chunk.maxY()) return occupied;
         if ((minHeadroom - baseY) < config.minHeadroomForHouse && type.height + 2 < config.minHeadroomForHouse) {
@@ -147,7 +147,7 @@ public final class PlainsVillageHouseBuilder {
         // 2. Place house superstructure rotated cleanly on top of the stone base (wall origin offset by +1,+1 inside plinth)
         LocalWriter writer = new LocalWriter(chunk, originX + 1, originZ + 1, baseY, type.wallW, type.wallD, rot, chunkHash);
         buildArchetype(writer, type);
-        addEntryStairway(writer, type, scan, occupied);
+        addEntryStairway(writer, type, scan);
 
         // 3. Mark occupied footprint + 1-block perimeter buffer so stalagmites never block doors or clip eaves
         int minOccX = Math.max(0, originX - 1);
@@ -365,21 +365,15 @@ public final class PlainsVillageHouseBuilder {
         w.setChest(W - 2, 1, 1, Direction.WEST, BuiltInLootTables.VILLAGE_WEAPONSMITH);
     }
 
-    private static void addEntryStairway(LocalWriter w, Archetype type, CavernFloorScanner scan, boolean[][] occupied) {
+    private static void addEntryStairway(LocalWriter w, Archetype type, CavernFloorScanner scan) {
         int doorU = type == Archetype.SMITHY_WORKSHOP ? type.wallW - 4 : type.wallW / 2;
-        for (int step = 1; step <= 2; step++) {
-            int entryV = -step;
-            int[] world = w.transform(doorU, entryV);
-            int lx = world[0], lz = world[1];
-            if (lx < 0 || lx >= 16 || lz < 0 || lz >= 16) break;
-            int fy = scan.floorY[lx][lz];
-            int stairY = w.baseY - step + 1;
-            if (fy == CavernFloorScanner.NO_FLOOR || stairY <= fy) break;
-            for (int y = fy; y < stairY; y++) {
-                w.chunk.setBlock(lx, y, lz, Blocks.COBBLESTONE.defaultBlockState());
-            }
-            w.setStairs(doorU, -step + 1, entryV, Blocks.COBBLESTONE_STAIRS, Direction.SOUTH);
-            occupied[lx][lz] = true;
+        int entryV = -1; // sits on the front stone base rim directly in front of the door
+        int[] world = w.transform(doorU, entryV);
+        int lx = world[0], lz = world[1];
+        if (lx < 0 || lx >= 16 || lz < 0 || lz >= 16) return;
+        int fy = scan.floorY[lx][lz];
+        if (fy != CavernFloorScanner.NO_FLOOR && fy < w.baseY) {
+            w.setStairs(doorU, 0, entryV, Blocks.COBBLESTONE_STAIRS, Direction.NORTH);
         }
     }
 
@@ -439,11 +433,7 @@ public final class PlainsVillageHouseBuilder {
         }
 
         void setWallTorch(int u, int dy, int v, Direction facing) {
-            int[] p = transform(u, v);
-            int lx = p[0], lz = p[1], y = baseY + dy;
-            if (lx < 0 || lx >= 16 || lz < 0 || lz >= 16 || y < chunk.minY() || y > chunk.maxY()) return;
-            chunk.setLitBlock(lx, y, lz, Blocks.WALL_TORCH.defaultBlockState()
-                    .setValue(BlockStateProperties.HORIZONTAL_FACING, rotateDir(facing)));
+            set(u, dy, v, Blocks.WALL_TORCH.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, rotateDir(facing)));
         }
 
         void setFurnace(int u, int dy, int v, Direction facing, net.minecraft.world.level.block.Block furnace) {

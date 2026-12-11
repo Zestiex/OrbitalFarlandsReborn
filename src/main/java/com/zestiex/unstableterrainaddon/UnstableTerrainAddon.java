@@ -1,7 +1,6 @@
 package com.zestiex.unstableterrainaddon;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import java.nio.file.Path;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -10,9 +9,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,21 +26,14 @@ public final class UnstableTerrainAddon implements ModInitializer {
         reloadConfig();
 
         ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) -> {
-            if (!generated) return;
-            try {
-                SpokelandsBridgesBottomFix.onChunkLoad(world, chunk, config, bounds);
-            } catch (Throwable t) {
-                LOGGER.error("Failed to apply Spokelands Bridges bottom fix to chunk ({}, {})",
-                        chunk.getPos().x(), chunk.getPos().z(), t);
-            }
+            if (generated) SpokelandsBridgesBottomFix.onChunkLoad(world, chunk, config, bounds);
         });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
                 registerCommands(dispatcher));
 
         LOGGER.info(
-                "Unstable Terrain Addon loaded (Spokelands Bridges bottom fix: floor={}, stalagmites={}, plainsHouses={}, entryBoundary={}, bridges={}..{}).",
-                config.bottomFloorEnabled,
+                "Unstable Terrain Addon loaded (Spokelands Bridges bottom fix: stalagmites={}, plainsHouses={}, entryBoundary={}, bridges={}..{}).",
                 config.stalagmitesEnabled,
                 config.plainsVillageHousesEnabled,
                 bounds.entryBoundary(),
@@ -73,17 +63,12 @@ public final class UnstableTerrainAddon implements ModInitializer {
                 .then(Commands.literal("reload").executes(ctx -> {
                     reloadConfig();
                     ctx.getSource().sendSuccess(() -> Component.literal(
-                            "Reloaded Unstable Terrain Addon config (floor=" + config.bottomFloorEnabled
-                                    + ", stalagmites=" + config.stalagmitesEnabled
+                            "Reloaded Unstable Terrain Addon config (stalagmites=" + config.stalagmitesEnabled
                                     + ", plainsHouses=" + config.plainsVillageHousesEnabled
                                     + ", bridges=" + bounds.bridgesStart() + ".." + bounds.bridgesEnd() + ")."), false);
                     return 1;
                 }))
-                .then(Commands.literal("fixchunk").executes(ctx -> fixCurrentChunk(ctx.getSource())))
-                .then(Commands.literal("fixarea")
-                        .executes(ctx -> fixArea(ctx.getSource(), 2))
-                        .then(Commands.argument("radius", IntegerArgumentType.integer(1, 4))
-                                .executes(ctx -> fixArea(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "radius"))))));
+                .then(Commands.literal("fixchunk").executes(ctx -> fixCurrentChunk(ctx.getSource()))));
     }
 
     private static int status(CommandSourceStack source) {
@@ -94,7 +79,6 @@ public final class UnstableTerrainAddon implements ModInitializer {
         boolean inBridges = unstable && SpokelandsBridgesLocator.isBridgesRegion(bounds, x, z);
         source.sendSuccess(() -> Component.literal(
                 "Unstable Terrain Addon: enabled=" + config.enabled
-                        + ", bottomFloor=" + config.bottomFloorEnabled
                         + ", stalagmites=" + config.stalagmitesEnabled
                         + ", plainsHouses=" + config.plainsVillageHousesEnabled
                         + ", unstableOverworld=" + unstable
@@ -115,55 +99,10 @@ public final class UnstableTerrainAddon implements ModInitializer {
             return 0;
         }
         SpokelandsBridgesBottomFix.Result result = SpokelandsBridgesBottomFix.apply(ChunkView.of(chunk), world.getSeed(), config);
-        refreshChunkForWatchers(world, chunk);
         source.sendSuccess(() -> Component.literal(
                 "Applied Spokelands Bridges bottom fix to chunk (" + chunk.getPos().x() + ", " + chunk.getPos().z()
-                        + "): floorFilled=" + result.floorFilled()
-                        + ", housePlaced=" + result.housePlaced()
-                        + ", stalagmites=" + result.stalagmiteColumns() + "."),
+                        + "): housePlaced=" + result.housePlaced() + ", stalagmites=" + result.stalagmiteColumns() + "."),
                 false);
         return 1;
-    }
-
-    private static int fixArea(CommandSourceStack source, int radius) {
-        ServerLevel world = source.getLevel();
-        int centerChunkX = ((int) Math.floor(source.getPosition().x)) >> 4;
-        int centerChunkZ = ((int) Math.floor(source.getPosition().z)) >> 4;
-        int fixed = 0;
-        int houses = 0;
-        int stalagmites = 0;
-        for (int dz = -radius; dz <= radius; dz++) {
-            for (int dx = -radius; dx <= radius; dx++) {
-                LevelChunk chunk = world.getChunk(centerChunkX + dx, centerChunkZ + dz);
-                if (!SpokelandsBridgesLocator.isBridgesChunk(world, chunk, bounds)) continue;
-                SpokelandsBridgesBottomFix.Result res =
-                        SpokelandsBridgesBottomFix.apply(ChunkView.of(chunk), world.getSeed(), config);
-                refreshChunkForWatchers(world, chunk);
-                fixed++;
-                if (res.housePlaced()) houses++;
-                stalagmites += res.stalagmiteColumns();
-            }
-        }
-        if (fixed == 0) {
-            source.sendFailure(Component.literal("No Spokelands Bridges chunks found within radius " + radius + "."));
-            return 0;
-        }
-        int totalChunks = fixed;
-        int totalHouses = houses;
-        int totalStalagmites = stalagmites;
-        source.sendSuccess(() -> Component.literal(
-                "Applied Spokelands Bridges bottom fix to " + totalChunks + " chunks: housesPlaced=" + totalHouses
-                        + ", stalagmiteColumns=" + totalStalagmites + "."),
-                false);
-        return totalChunks;
-    }
-
-    private static void refreshChunkForWatchers(ServerLevel world, LevelChunk chunk) {
-        var watchers = world.getChunkSource().chunkMap.getPlayers(chunk.getPos(), false);
-        if (watchers.isEmpty()) return;
-        var packet = new ClientboundLevelChunkWithLightPacket(chunk, world.getLightEngine(), null, null);
-        for (ServerPlayer player : watchers) {
-            player.connection.send(packet);
-        }
     }
 }

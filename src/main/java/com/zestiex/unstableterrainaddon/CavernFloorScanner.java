@@ -20,37 +20,6 @@ public final class CavernFloorScanner {
 
     private CavernFloorScanner() {}
 
-    /**
-     * Evaluates only the exact target bottom cavern floor height per column so high mossy ledges on
-     * floating dripstone towers are never mistaken for the cavern bottom floor.
-     */
-    public static CavernFloorScanner scanAtFloor(ChunkView chunk, int[][] targetFloorY) {
-        CavernFloorScanner result = new CavernFloorScanner();
-        int minY = chunk.minY();
-        int maxY = chunk.maxY();
-
-        for (int lz = 0; lz < 16; lz++) {
-            for (int lx = 0; lx < 16; lx++) {
-                int y = targetFloorY[lx][lz];
-                if (y <= minY + 1 || y >= maxY - 1) {
-                    result.floorY[lx][lz] = NO_FLOOR;
-                    result.headroom[lx][lz] = 0;
-                    continue;
-                }
-                BlockState at = chunk.getBlock(lx, y, lz);
-                if (!isNaturalFloorBlock(at) || !chunk.getBlock(lx, y + 1, lz).isAir()) {
-                    result.floorY[lx][lz] = NO_FLOOR;
-                    result.headroom[lx][lz] = 0;
-                    continue;
-                }
-                result.floorY[lx][lz] = y;
-                result.headroom[lx][lz] = measureHeadroom(chunk, y, maxY, lx, lz);
-                result.hasFloorStructure[lx][lz] = hasStructureAbove(chunk, y, maxY, lx, lz);
-            }
-        }
-        return result;
-    }
-
     public static CavernFloorScanner scan(ChunkView chunk, int maxBottomFloorY) {
         CavernFloorScanner result = new CavernFloorScanner();
         int minY = chunk.minY();
@@ -67,11 +36,17 @@ public final class CavernFloorScanner {
                     BlockState at = chunk.getBlock(lx, y, lz);
                     if (!isNaturalFloorBlock(at)) continue;
                     if (!chunk.getBlock(lx, y + 1, lz).isAir()) continue;
+                    // Require solid ground below so overhead arches/bridges are never mistaken for the cavern floor
                     if (!isSolidSupportingRock(chunk.getBlock(lx, y - 1, lz))
                             || !isSolidSupportingRock(chunk.getBlock(lx, y - 2, lz))) {
                         continue;
                     }
-                    int air = measureHeadroom(chunk, y, maxY, lx, lz);
+                    int air = 0;
+                    int limit = Math.min(maxY, y + 48);
+                    for (int ay = y + 1; ay <= limit; ay++) {
+                        if (chunk.getBlock(lx, ay, lz).isAir()) air++;
+                        else break;
+                    }
                     if (air >= 4) {
                         foundY = y;
                         foundAir = air;
@@ -90,43 +65,16 @@ public final class CavernFloorScanner {
                 result.headroom[lx][lz] = foundAir;
                 if (foundY == NO_FLOOR) continue;
 
-                result.hasFloorStructure[lx][lz] = hasStructureAbove(chunk, foundY, maxY, lx, lz);
+                int structCeiling = Math.min(maxY, foundY + 8);
+                for (int y = foundY; y <= structCeiling; y++) {
+                    if (isManMadeStructureBlock(chunk.getBlock(lx, y, lz))) {
+                        result.hasFloorStructure[lx][lz] = true;
+                        break;
+                    }
+                }
             }
         }
         return result;
-    }
-
-    private static int measureHeadroom(ChunkView chunk, int floorY, int maxY, int lx, int lz) {
-        int air = 0;
-        int limit = Math.min(maxY, floorY + 64);
-        int ay = floorY + 1;
-        while (ay <= limit) {
-            int secY = ay >> 4;
-            if (chunk.isSectionEmpty(secY)) {
-                int nextSecBottom = (secY + 1) << 4;
-                int step = Math.min(nextSecBottom - 1, limit) - ay + 1;
-                air += step;
-                ay += step;
-                continue;
-            }
-            if (chunk.getBlock(lx, ay, lz).isAir()) {
-                air++;
-                ay++;
-            } else {
-                break;
-            }
-        }
-        return air;
-    }
-
-    private static boolean hasStructureAbove(ChunkView chunk, int floorY, int maxY, int lx, int lz) {
-        int structCeiling = Math.min(maxY, floorY + 8);
-        for (int y = floorY; y <= structCeiling; y++) {
-            if (isManMadeStructureBlock(chunk.getBlock(lx, y, lz))) {
-                return true;
-            }
-        }
-        return false;
     }
 
     public static boolean isNaturalFloorBlock(BlockState state) {
