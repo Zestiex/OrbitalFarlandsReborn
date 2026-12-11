@@ -18,7 +18,7 @@ public final class AddonConfig {
     public double stalagmiteColumnChance = 0.055;
     public double largeStalagmiteClusterChance = 0.012;
     public double houseChunkChance = 0.18;
-    public int maxBottomFloorY = -8;
+    public int maxBottomFloorY = 48;
     public int minHeadroomForHouse = 12;
 
     public void validate() {
@@ -26,7 +26,7 @@ public final class AddonConfig {
         largeStalagmiteClusterChance = clamp01(largeStalagmiteClusterChance);
         houseChunkChance = clamp01(houseChunkChance);
         if (maxBottomFloorY < -56 || maxBottomFloorY > 64) {
-            maxBottomFloorY = -8;
+            maxBottomFloorY = 48;
         }
         if (minHeadroomForHouse < 9 || minHeadroomForHouse > 48) {
             minHeadroomForHouse = 12;

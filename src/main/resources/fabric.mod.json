@@ -21,10 +21,7 @@
 		"fabricloader": ">=${loader_version}",
 		"minecraft": "~26.3",
 		"java": ">=25",
-		"fabric-api": "*"
-	},
-	"suggests": {
-		"unstableterrain": "*",
-		"greatsea": "*"
+		"fabric-api": "*",
+		"unstableterrain": "*"
 	}
 }

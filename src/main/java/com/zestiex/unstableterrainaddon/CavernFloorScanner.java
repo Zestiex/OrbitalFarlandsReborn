@@ -29,7 +29,10 @@ public final class CavernFloorScanner {
         for (int lz = 0; lz < 16; lz++) {
             for (int lx = 0; lx < 16; lx++) {
                 int foundY = NO_FLOOR;
-                for (int y = topSearch; y >= minY + 2; y--) {
+                int fallbackY = NO_FLOOR;
+                int foundAir = 0;
+                int fallbackAir = 0;
+                for (int y = minY + 2; y <= topSearch; y++) {
                     BlockState at = chunk.getBlock(lx, y, lz);
                     if (!isNaturalFloorBlock(at)) continue;
                     if (!chunk.getBlock(lx, y + 1, lz).isAir()) continue;
@@ -38,21 +41,29 @@ public final class CavernFloorScanner {
                             || !isSolidSupportingRock(chunk.getBlock(lx, y - 2, lz))) {
                         continue;
                     }
-                    foundY = y;
-                    break;
+                    int air = 0;
+                    int limit = Math.min(maxY, y + 48);
+                    for (int ay = y + 1; ay <= limit; ay++) {
+                        if (chunk.getBlock(lx, ay, lz).isAir()) air++;
+                        else break;
+                    }
+                    if (air >= 4) {
+                        foundY = y;
+                        foundAir = air;
+                        break;
+                    }
+                    if (air >= 3 && fallbackY == NO_FLOOR) {
+                        fallbackY = y;
+                        fallbackAir = air;
+                    }
+                }
+                if (foundY == NO_FLOOR) {
+                    foundY = fallbackY;
+                    foundAir = fallbackAir;
                 }
                 result.floorY[lx][lz] = foundY;
-                if (foundY == NO_FLOOR) {
-                    result.headroom[lx][lz] = 0;
-                    continue;
-                }
-                int air = 0;
-                int limit = Math.min(maxY, foundY + 48);
-                for (int y = foundY + 1; y <= limit; y++) {
-                    if (chunk.getBlock(lx, y, lz).isAir()) air++;
-                    else break;
-                }
-                result.headroom[lx][lz] = air;
+                result.headroom[lx][lz] = foundAir;
+                if (foundY == NO_FLOOR) continue;
 
                 int structCeiling = Math.min(maxY, foundY + 8);
                 for (int y = foundY; y <= structCeiling; y++) {

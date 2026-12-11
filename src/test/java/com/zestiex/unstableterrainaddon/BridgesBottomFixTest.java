@@ -103,7 +103,7 @@ class BridgesBottomFixTest {
                     for (int lx = 0; lx < 16; lx++) {
                         int origFloor = before.floorY[lx][lz];
                         boolean hasCobbleFloor = false;
-                        for (int y = origFloor + 1; y <= -8; y++) {
+                        for (int y = origFloor + 1; y <= origFloor + 20; y++) {
                             BlockState s = chunk.getBlock(lx, y, lz);
                             if (s.is(Blocks.OAK_PLANKS) || s.is(Blocks.OAK_STAIRS) || s.is(Blocks.OAK_SLAB) || s.is(Blocks.OAK_LOG)) {
                                 oakPlanks++;
@@ -129,7 +129,7 @@ class BridgesBottomFixTest {
                         // Any column with a cobblestone/stone base above the original terrain must have NO air gap underneath
                         if (hasCobbleFloor) {
                             int topBaseY = origFloor;
-                            for (int y = -8; y > origFloor; y--) {
+                            for (int y = origFloor + 20; y > origFloor; y--) {
                                 BlockState s = chunk.getBlock(lx, y, lz);
                                 if (s.is(Blocks.COBBLESTONE) || s.is(Blocks.MOSSY_COBBLESTONE) || s.is(Blocks.STONE_BRICKS)) {
                                     topBaseY = y;
@@ -155,6 +155,39 @@ class BridgesBottomFixTest {
             }
         }
         assertTrue(housesBuilt >= 8, "Expected varied Plains houses across super-cells, got " + housesBuilt);
+    }
+
+    @Test
+    void detectsElevatedBottomFloorBelowOverheadBridgeAndCeiling() {
+        AddonConfig config = new AddonConfig();
+        config.plainsVillageHousesEnabled = false;
+        config.stalagmiteColumnChance = 0.25;
+        config.largeStalagmiteClusterChance = 0.05;
+
+        InMemoryChunk chunk = new InMemoryChunk(32, -96000, -64, 127);
+        for (int lz = 0; lz < 16; lz++) {
+            for (int lx = 0; lx < 16; lx++) {
+                int floorY = 10 + ((lx + lz) % 3); // elevated floor above Y=-8
+                for (int y = -64; y <= floorY; y++) {
+                    chunk.setBlock(lx, y, lz, Blocks.STONE.defaultBlockState());
+                }
+                if (lz >= 6 && lz <= 9) {
+                    chunk.setBlock(lx, 36, lz, Blocks.JUNGLE_PLANKS.defaultBlockState());
+                }
+                for (int y = 95; y <= 127; y++) {
+                    chunk.setBlock(lx, y, lz, Blocks.STONE.defaultBlockState());
+                }
+            }
+        }
+
+        SpokelandsBridgesBottomFix.Result res = SpokelandsBridgesBottomFix.apply(chunk, 77777L, config);
+        assertTrue(res.stalagmiteColumns() >= 5);
+        for (int lz = 6; lz <= 9; lz++) {
+            for (int lx = 0; lx < 16; lx++) {
+                assertEquals(Blocks.JUNGLE_PLANKS, chunk.getBlock(lx, 36, lz).getBlock());
+                assertTrue(chunk.getBlock(lx, 35, lz).isAir());
+            }
+        }
     }
 
     private static InMemoryChunk createBridgesChasmChunk(int minX, int minZ, boolean withOverheadBridge) {

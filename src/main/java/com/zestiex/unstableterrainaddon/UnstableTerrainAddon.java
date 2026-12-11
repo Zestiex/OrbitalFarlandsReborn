@@ -25,8 +25,9 @@ public final class UnstableTerrainAddon implements ModInitializer {
     public void onInitialize() {
         reloadConfig();
 
-        ServerChunkEvents.CHUNK_GENERATE.register((world, chunk) ->
-                SpokelandsBridgesBottomFix.onChunkLoad(world, chunk, config, bounds));
+        ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) -> {
+            if (generated) SpokelandsBridgesBottomFix.onChunkLoad(world, chunk, config, bounds);
+        });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->
                 registerCommands(dispatcher));

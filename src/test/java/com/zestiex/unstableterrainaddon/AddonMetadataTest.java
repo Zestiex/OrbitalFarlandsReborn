@@ -26,7 +26,8 @@ class AddonMetadataTest {
             assertFalse(entrypoints.has("server"));
             assertEquals("com.zestiex.unstableterrainaddon.UnstableTerrainAddon",
                     entrypoints.getAsJsonArray("main").get(0).getAsString());
-            assertTrue(mod.getAsJsonObject("suggests").has("unstableterrain"));
+            assertFalse(mod.has("suggests"));
+            assertTrue(mod.getAsJsonObject("depends").has("unstableterrain"));
         }
     }
 
