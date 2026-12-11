@@ -17,6 +17,10 @@ public final class MistEffects {
 
     private MistEffects() {}
 
+    public static void clear() {
+        STATES.clear();
+    }
+
     public static State state(ServerPlayer p) {
         return STATES.getOrDefault(p, new State(0, 0, false, false));
     }

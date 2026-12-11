@@ -26,6 +26,13 @@ public final class FarlandsBiomes {
         }
         EXTRA_BIOMES = Map.copyOf(entries);
         LOOKUPS.clear();
+        CONTEXT.clear();
+    }
+
+    public static void clear() {
+        CONTEXT.clear();
+        LOOKUPS.clear();
+        EXTRA_BIOMES = Map.of();
     }
 
     private static final List<ResourceKey<Biome>> CHUNKS = List.of(

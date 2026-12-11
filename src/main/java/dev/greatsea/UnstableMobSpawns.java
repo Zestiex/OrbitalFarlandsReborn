@@ -14,7 +14,8 @@ public final class UnstableMobSpawns {
     private UnstableMobSpawns() {}
 
     public static boolean supported(ServerLevel world) {
-        return UnstableWorldGen.isUnstable(world.getServer().overworld().getChunkSource().getGenerator());
+        var overworld = world.getServer().overworld();
+        return overworld != null && UnstableWorldGen.isUnstable(overworld.getChunkSource().getGenerator());
     }
 
     public static boolean allow(ServerLevel world, Entity entity) {

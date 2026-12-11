@@ -1,6 +1,6 @@
 package dev.greatsea;
 
-import net.fabricmc.api.DedicatedServerModInitializer;
+import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -16,13 +16,13 @@ import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public final class GreatSea implements DedicatedServerModInitializer {
+public final class GreatSea implements ModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger("unstableterrain");
     public static SeaConfig CONFIG = new SeaConfig();
     public static FarlandsConfig FARLANDS = new FarlandsConfig();
 
     @Override
-    public void onInitializeServer() {
+    public void onInitialize() {
         UnstableNether.initialize();
         CONFIG = SeaConfig.load();
         FARLANDS = FarlandsConfig.load();
@@ -39,7 +39,17 @@ public final class GreatSea implements DedicatedServerModInitializer {
         FarlandsCoordinates.initialize();
         MistNetwork.initialize();
         UnderworldGameMode.initialize();
-        ServerLifecycleEvents.SERVER_STOPPED.register(OrbitalRuntime::stopped);
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            OrbitalRuntime.stopped(server);
+            UnstableWorldGen.clear();
+            FarlandsBiomes.clear();
+            MistBiomes.clear();
+            MistEffects.clear();
+            SpokelandsDarkness.clear();
+            VanillaOceanTerrain.clear();
+            VanillaSkylands.clear();
+            SeaGeneration.clear();
+        });
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
             if (player instanceof ServerPlayer serverPlayer)
                 OrbitalRuntime.useBlock(serverPlayer, hand, hit.getBlockPos());

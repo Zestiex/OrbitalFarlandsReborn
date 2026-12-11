@@ -12,6 +12,10 @@ public final class SpokelandsDarkness {
 
     private SpokelandsDarkness() {}
 
+    public static void clear() {
+        OWNED.clear();
+    }
+
     public static boolean inside(boolean unstableOverworld, int x, int z) {
         return unstableOverworld && SpokelandsTerrain.contains(x, z) &&
                 SpokelandsTerrain.region(x, z) == SpokelandsTerrain.Region.DARK_FOREST;

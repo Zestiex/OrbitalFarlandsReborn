@@ -1,15 +1,21 @@
 # Orbital Farlands Reborn
 
-A 100% server-side **Fabric 26.3** port of the MIT-licensed **Unstable Terrain / Great Sea** world-generation and gameplay mod (`orbitalfarlandsreborn`, providing `unstableterrain` and `greatsea`).
+A **Fabric 26.3** port of the MIT-licensed **Unstable Terrain / Great Sea** world-generation and gameplay mod (`orbitalfarlandsreborn`, providing `unstableterrain` and `greatsea`) supporting **both singleplayer and dedicated servers**.
 
-Vanilla Minecraft **26.3** clients can connect directly with **no client mods required**.
+When hosted on a dedicated server (or Open to LAN), vanilla Minecraft **26.3** clients can still connect directly with **no client mods required**.
 
 ## Credits & License
 
 - **Original Project & Authors**: **BxltRust / Wulfees ([Wlfiess](https://github.com/Wlfiess/unstable-terrain))** and the **Great Sea contributors**
 - **Upstream Repository**: https://github.com/Wlfiess/unstable-terrain
-- **Minecraft 26.3 Server-Side Port**: **Zestiex**
+- **Minecraft 26.3 Port**: **Zestiex**
 - **License**: **MIT License** — see [`LICENSE`](LICENSE). All code and clean-room procedural generators in this repository are original MIT-licensed Java sources; no proprietary upstream binaries or third-party assets are included.
+
+## Singleplayer Setup
+
+1. Install **Fabric Loader** `0.20.1+` and **Fabric API** for **Minecraft 26.3** on Java **25**.
+2. Build or download the mod JAR (`build/libs/orbitalfarlandsreborn-1.0.0.jar`) and place it in your client's `mods/` directory.
+3. In **Create New World → World**, set **World Type** to **Unstable** (`greatsea:unstable`).
 
 ## Dedicated Server Setup
 
@@ -21,7 +27,7 @@ Vanilla Minecraft **26.3** clients can connect directly with **no client mods re
 level-type=greatsea\:unstable
 ```
 
-4. Join with any unmodified vanilla Minecraft 26.3 client.
+4. Join with any unmodified vanilla Minecraft 26.3 client (or a client with the mod installed).
 
 ## World Regions & Server Features
 

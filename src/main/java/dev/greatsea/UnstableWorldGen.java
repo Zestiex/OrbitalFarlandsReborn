@@ -43,6 +43,11 @@ public final class UnstableWorldGen {
         }
     }
 
+    public static void clear() {
+        OPTED_IN.clear();
+        PENDING_HOLDERS.clear();
+    }
+
     private static void drainPending() {
         if (PENDING_HOLDERS.isEmpty()) return;
         synchronized (PENDING_HOLDERS) {

@@ -157,9 +157,12 @@ jobs:
           NOTES="$(printf '%s\n' \
             "## Compatibility & Installation" \
             "" \
-            "- **Platform**: Minecraft **${MC_VERSION}** dedicated server (**100% server-side**, vanilla client compatible)" \
+            "- **Platform**: Minecraft **${MC_VERSION}** (**Singleplayer & Dedicated Server**; vanilla client compatible when joining a server)" \
             "- **Requirements**: Java **25+**, Fabric Loader **${LOADER_VERSION}+**, Fabric API **${FABRIC_API_VERSION}**" \
-            "- **Setup**:" \
+            "- **Singleplayer**:" \
+            "  1. Place \`$(basename "${MOD_JAR}")\` in your \`mods/\` directory alongside Fabric API." \
+            "  2. Select **World Type: Unstable** when creating a new world." \
+            "- **Dedicated Server**:" \
             "  1. Place \`$(basename "${MOD_JAR}")\` in the server's \`mods/\` directory alongside Fabric API." \
             "  2. Set \`level-type=greatsea\\:unstable\` in \`server.properties\` before generating a fresh world.")"
 

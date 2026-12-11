@@ -26,6 +26,10 @@ public final class VanillaSkylands {
         FIELDS.put(seed, new Field(noise.getSampler(raw[0])));
     }
 
+    public static void clear() {
+        FIELDS.clear();
+    }
+
     public static boolean available(long seed) {
         return FIELDS.containsKey(seed);
     }

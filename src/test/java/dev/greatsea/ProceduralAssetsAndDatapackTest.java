@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Verifies all 18 clean-room procedural asset generators, Orbitals invariants,
- * all 10 datapack JSON files, and the server-only Fabric mixin configuration.
+ * all 10 datapack JSON files, and the universal Fabric mod, mixin, and language configurations.
  */
 class ProceduralAssetsAndDatapackTest {
     @BeforeAll
@@ -140,7 +140,7 @@ class ProceduralAssetsAndDatapackTest {
     }
 
     @Test
-    void allDatapackJsonsAndServerMixinConfigParseCleanly() throws Exception {
+    void allDatapackJsonsAndUniversalModConfigParseCleanly() throws Exception {
         String[] datapacks = {
             "/data/greatsea/dimension_type/unstable_nether.json",
             "/data/greatsea/worldgen/biome/mist_deep_frozen_ocean.json",
@@ -168,14 +168,43 @@ class ProceduralAssetsAndDatapackTest {
         JsonObject mixins = parseResource("/orbitalfarlandsreborn.mixins.json");
         assertEquals("JAVA_25", mixins.get("compatibilityLevel").getAsString());
         assertEquals("dev.greatsea.mixin", mixins.get("package").getAsString());
-        assertFalse(mixins.has("client"), "Server-only mod must not declare client mixins");
-        assertTrue(mixins.has("server"));
+        assertFalse(mixins.has("client"), "Universal mod must declare shared mixins under 'mixins'");
+        assertFalse(mixins.has("server"), "Universal mod must declare shared mixins under 'mixins'");
+        assertTrue(mixins.has("mixins"));
         var seen = new HashSet<String>();
-        for (var el : mixins.getAsJsonArray("server")) {
+        for (var el : mixins.getAsJsonArray("mixins")) {
             String cls = "dev.greatsea.mixin." + el.getAsString();
             assertTrue(seen.add(cls), "Duplicate mixin " + cls);
             assertNotNull(Class.forName(cls, false, ProceduralAssetsAndDatapackTest.class.getClassLoader()),
                     "Missing mixin class " + cls);
+        }
+
+        JsonObject fabricMod = parseResource("/fabric.mod.json");
+        assertEquals("*", fabricMod.get("environment").getAsString());
+        JsonObject entrypoints = fabricMod.getAsJsonObject("entrypoints");
+        assertNotNull(entrypoints);
+        assertFalse(entrypoints.has("server"), "Universal mod must use 'main' entrypoint");
+        assertTrue(entrypoints.has("main"));
+        boolean hasMain = false;
+        for (var el : entrypoints.getAsJsonArray("main")) {
+            if ("dev.greatsea.GreatSea".equals(el.getAsString())) {
+                hasMain = true;
+                break;
+            }
+        }
+        assertTrue(hasMain, "Expected dev.greatsea.GreatSea in entrypoints.main");
+
+        JsonObject lang = parseResource("/assets/greatsea/lang/en_us.json");
+        for (String key : new String[]{
+            "generator.greatsea.unstable",
+            "biome.greatsea.mist_deep_frozen_ocean",
+            "biome.greatsea.mist_frozen_ocean",
+            "biome.greatsea.spoke_dark_forest",
+            "biome.greatsea.spoke_red_plains",
+            "biome.greatsea.underworld"
+        }) {
+            assertTrue(lang.has(key), "Missing translation key " + key);
+            assertFalse(lang.get(key).getAsString().isBlank(), "Blank translation key " + key);
         }
     }
 

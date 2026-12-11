@@ -38,6 +38,10 @@ public final class SeaGeneration {
         DEEPSLATE.putIfAbsent(seed, noise.getOrCreateRandomFactory(Identifier.withDefaultNamespace("deepslate")));
     }
 
+    public static void clear() {
+        DEEPSLATE.clear();
+    }
+
     private SeaGeneration() {}
 
     public static boolean supported(ChunkGenerator generator) {

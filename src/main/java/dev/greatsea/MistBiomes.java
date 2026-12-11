@@ -25,10 +25,15 @@ public final class MistBiomes {
     public static void registerBiomes(Registry<Biome> registry) {
         var map = new HashMap<ResourceKey<Biome>, Holder<Biome>>();
         for (var key : List.of(OCEAN, DEEP_OCEAN)) {
-            map.put(key, registry.getOrThrow(key));
+            registry.get(key).ifPresent(holder -> map.put(key, holder));
         }
         EXTRA = Map.copyOf(map);
         LOOKUPS.clear();
+    }
+
+    public static void clear() {
+        LOOKUPS.clear();
+        EXTRA = Map.of();
     }
 
     private static final Set<ResourceKey<Biome>> COLD = Set.of(

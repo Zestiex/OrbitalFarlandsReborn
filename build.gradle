@@ -15,8 +15,6 @@ repositories {
 }
 
 loom {
-	serverOnlyMinecraftJar()
-
 	mods {
 		"${project.mod_id}" {
 			sourceSet sourceSets.main

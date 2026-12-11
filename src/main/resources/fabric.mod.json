@@ -7,7 +7,7 @@
 	],
 	"version": "${version}",
 	"name": "${mod_name}",
-	"description": "Server-side Fabric 26.3 port of Unstable Terrain: Mist, Great Sea, Amplified, Underworld, Spokelands, and seventeen Farlands stages with Orbital silos, separate coordinates, and ender chests.",
+	"description": "Singleplayer and server-side Fabric 26.3 port of Unstable Terrain: Mist, Great Sea, Amplified, Underworld, Spokelands, and seventeen Farlands stages with Orbital silos, separate coordinates, and ender chests. Vanilla clients can connect to servers with no client mods required.",
 	"authors": [
 		"Zestiex",
 		"BxltRust (Wlfiess)",
@@ -18,9 +18,9 @@
 		"homepage": "https://github.com/Wlfiess/unstable-terrain"
 	},
 	"license": "MIT",
-	"environment": "server",
+	"environment": "*",
 	"entrypoints": {
-		"server": [
+		"main": [
 			"dev.greatsea.GreatSea"
 		]
 	},
