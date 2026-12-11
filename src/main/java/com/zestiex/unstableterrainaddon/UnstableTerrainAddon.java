@@ -29,7 +29,13 @@ public final class UnstableTerrainAddon implements ModInitializer {
         reloadConfig();
 
         ServerChunkEvents.CHUNK_LOAD.register((world, chunk, generated) -> {
-            if (generated) SpokelandsBridgesBottomFix.onChunkLoad(world, chunk, config, bounds);
+            if (!generated) return;
+            try {
+                SpokelandsBridgesBottomFix.onChunkLoad(world, chunk, config, bounds);
+            } catch (Throwable t) {
+                LOGGER.error("Failed to apply Spokelands Bridges bottom fix to chunk ({}, {})",
+                        chunk.getPos().x(), chunk.getPos().z(), t);
+            }
         });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) ->

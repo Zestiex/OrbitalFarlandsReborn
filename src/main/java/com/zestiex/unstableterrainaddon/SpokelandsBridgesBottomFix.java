@@ -24,6 +24,7 @@ public final class SpokelandsBridgesBottomFix {
         boolean[][] occupied = PlainsVillageHouseBuilder.tryPlace(chunk, worldSeed, scan, config);
         boolean housePlaced = anyTrue(occupied);
         int stalagmites = BridgesStalagmites.populate(chunk, worldSeed, scan, occupied, config);
+        chunk.finish();
         return new Result(config.bottomFloorEnabled, housePlaced, stalagmites);
     }
 
