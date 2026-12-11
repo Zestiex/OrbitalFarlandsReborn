@@ -439,7 +439,11 @@ public final class PlainsVillageHouseBuilder {
         }
 
         void setWallTorch(int u, int dy, int v, Direction facing) {
-            set(u, dy, v, Blocks.WALL_TORCH.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, rotateDir(facing)));
+            int[] p = transform(u, v);
+            int lx = p[0], lz = p[1], y = baseY + dy;
+            if (lx < 0 || lx >= 16 || lz < 0 || lz >= 16 || y < chunk.minY() || y > chunk.maxY()) return;
+            chunk.setLitBlock(lx, y, lz, Blocks.WALL_TORCH.defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, rotateDir(facing)));
         }
 
         void setFurnace(int u, int dy, int v, Direction facing, net.minecraft.world.level.block.Block furnace) {

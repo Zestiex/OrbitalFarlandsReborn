@@ -49,11 +49,16 @@ public final class BridgesBottomFloor {
                     modified = true;
                 }
 
+                BlockState topState = null;
                 for (int y = minY + 1; y <= targetY; y++) {
                     if (!chunk.getBlock(lx, y, lz).isAir()) continue;
                     BlockState fill = blockFor(worldSeed, wx, y, wz, minY, targetY);
                     chunk.setBlock(lx, y, lz, fill);
+                    if (y == targetY) topState = fill;
                     modified = true;
+                }
+                if (topState != null) {
+                    chunk.updateHeightmap(lx, targetY, lz, topState);
                 }
             }
         }

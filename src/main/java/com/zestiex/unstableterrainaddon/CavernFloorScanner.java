@@ -99,9 +99,22 @@ public final class CavernFloorScanner {
     private static int measureHeadroom(ChunkView chunk, int floorY, int maxY, int lx, int lz) {
         int air = 0;
         int limit = Math.min(maxY, floorY + 64);
-        for (int ay = floorY + 1; ay <= limit; ay++) {
-            if (chunk.getBlock(lx, ay, lz).isAir()) air++;
-            else break;
+        int ay = floorY + 1;
+        while (ay <= limit) {
+            int secY = ay >> 4;
+            if (chunk.isSectionEmpty(secY)) {
+                int nextSecBottom = (secY + 1) << 4;
+                int step = Math.min(nextSecBottom - 1, limit) - ay + 1;
+                air += step;
+                ay += step;
+                continue;
+            }
+            if (chunk.getBlock(lx, ay, lz).isAir()) {
+                air++;
+                ay++;
+            } else {
+                break;
+            }
         }
         return air;
     }
